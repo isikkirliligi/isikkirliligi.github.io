@@ -1,0 +1,49 @@
+---
+import { getCollection } from 'astro:content';
+import Temel from '../../layouts/Temel.astro';
+import { BELGE_TURLERI } from '../../lib/yazi';
+const belgeler = (await getCollection('belgeler')).sort((a, b) => a.data.sira - b.data.sira || a.data.baslik.localeCompare(b.data.baslik, 'tr'));
+const turler = [...new Set(belgeler.map((b) => b.data.tur))];
+---
+<Temel baslik="Belgeler" ozet="Işık kirliliğiyle ilgili kitap, makale, bildiri, sunum ve mevzuat belgeleri.">
+  <div class="sayfa-bas"><div class="kap"><h1>Belgeler</h1><p>Kitap, makale, bildiri, sunum ve mevzuat belgeleri.</p></div></div>
+  <div class="kap">
+    <form class="suzgec" id="suzgec" role="search" hidden>
+      <label>Belgelerde ara <input type="search" id="ara" autocomplete="off" /></label>
+      <label>Tür
+        <select id="tur"><option value="">Hepsi</option>{turler.map((t) => <option value={t}>{BELGE_TURLERI[t]}</option>)}</select>
+      </label>
+      <p class="soluk kucuk" id="sayi" role="status" style="margin:0"></p>
+    </form>
+    <ul class="liste" id="liste">
+      {belgeler.map(({ data: b }) => (
+        <li class="belge" data-tur={b.tur}>
+          <div>
+            <h3>{b.baslik}</h3>
+            <p>{[BELGE_TURLERI[b.tur], b.yazar, b.yayin, b.yil].filter(Boolean).join(' · ')}</p>
+            {b.aciklama && <p>{b.aciklama}</p>}
+          </div>
+          <a class="dugme ikinci" href={b.dosya ?? b.baglanti} aria-label={`${b.baslik}: ${b.dosya ? 'PDF aç' : 'kaynağı aç'}`}>{b.dosya ? 'PDF aç' : 'Aç'}</a>
+        </li>
+      ))}
+    </ul>
+    <p id="yok" hidden>Aramanıza uyan belge yok. Başka bir sözcük deneyin ya da türü “Hepsi” yapın.</p>
+  </div>
+  <script>
+    const sade = (s: string) => s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+    const al = <T extends HTMLElement>(i: string) => document.getElementById(i) as T;
+    const satirlar = [...document.querySelectorAll<HTMLElement>('#liste > li')].map((e) => ({ e, m: sade(e.textContent ?? '') }));
+    const uygula = () => {
+      const a = sade(al<HTMLInputElement>('ara').value.trim());
+      const t = al<HTMLSelectElement>('tur').value;
+      let n = 0;
+      for (const s of satirlar) { const g = s.m.includes(a) && (!t || s.e.dataset.tur === t); s.e.hidden = !g; if (g) n++; }
+      al('sayi').textContent = `${n} belge`;
+      al('yok').hidden = n > 0;
+    };
+    al('suzgec').hidden = false;
+    al('suzgec').addEventListener('input', uygula);
+    al('suzgec').addEventListener('submit', (o) => o.preventDefault());
+    uygula();
+  </script>
+</Temel>

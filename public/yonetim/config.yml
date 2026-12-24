@@ -1,0 +1,127 @@
+# Yönetim paneli ayarları. Alanlar src/content.config.ts ile aynı olmalı.
+backend:
+  name: github
+  repo: isikkirliligi/isikkirliligi.github.io
+  branch: main
+  auth_methods: [token]
+  commit_messages:
+    create: 'Ekle: {{collection}} {{slug}}'
+    update: 'Güncelle: {{collection}} {{slug}}'
+    delete: 'Sil: {{collection}} {{slug}}'
+    uploadMedia: 'Dosya ekle: {{path}}'
+    deleteMedia: 'Dosya sil: {{path}}'
+
+app_title: isikkirliligi.org yönetimi
+logo:
+  src: /simge.svg
+
+media_folder: /public/gorseller
+public_folder: /gorseller
+
+slug:
+  encoding: ascii
+  clean_accents: true
+  transliterate_locale: tr
+
+output:
+  omit_empty_optional_fields: true
+
+collections:
+  - name: yazilar
+    label: Yazılar
+    label_singular: Yazı
+    description: Konu yazıları, TİKE sayfaları ve haberler.
+    folder: /src/content/yazilar
+    create: true
+    slug: '{{baslik}}'
+    identifier_field: baslik
+    summary: '{{baslik}}'
+    sortable_fields: [baslik, tarih, sira]
+    view_filters:
+      - { label: Işık kirliliği, field: kategori, pattern: '^isik-kirliligi$' }
+      - { label: TİKE projesi, field: kategori, pattern: '^tike$' }
+      - { label: Haberler, field: kategori, pattern: '^haber$' }
+      - { label: Taslaklar, field: taslak, pattern: true }
+    fields:
+      - { name: baslik, label: Başlık, widget: string }
+      - { name: ozet, label: Kısa özet, widget: string, hint: Kartlarda ve arama sonuçlarında görünür. Bir cümle yeterli. }
+      - name: kategori
+        label: Bölüm
+        widget: select
+        default: haber
+        options:
+          - { label: Haber, value: haber }
+          - { label: Işık kirliliği, value: isik-kirliligi }
+          - { label: TİKE projesi, value: tike }
+      - { name: tarih, label: Tarih, widget: datetime, type: date, required: false }
+      - { name: yazar, label: Yazar, widget: string, required: false }
+      - { name: gorsel, label: Kart görseli, widget: image, required: false }
+      - { name: gorselAciklama, label: Görsel açıklaması, widget: string, required: false }
+      - { name: sira, label: Sıra, widget: number, value_type: int, default: 100, hint: Küçük sayı menüde önce gelir. Haberler tarihe göre sıralanır. }
+      - { name: taslak, label: Taslak, widget: boolean, default: false, hint: Açıkken yazı sitede görünmez. Depo herkese açık olduğu için taslak GitHub’da okunabilir. }
+      - { name: body, label: Metin, widget: markdown }
+
+  - name: belgeler
+    label: Belgeler
+    label_singular: Belge
+    description: Dosya yükleyin ya da bağlantı verin. İkisinden biri zorunludur.
+    folder: /src/content/belgeler
+    format: json
+    create: true
+    slug: '{{baslik}}'
+    identifier_field: baslik
+    summary: '{{baslik}}'
+    sortable_fields: [baslik, yil, sira]
+    media_folder: /public/dosyalar
+    public_folder: /dosyalar
+    fields:
+      - { name: baslik, label: Başlık, widget: string }
+      - name: tur
+        label: Tür
+        widget: select
+        options:
+          - { label: Kitap, value: kitap }
+          - { label: Makale, value: makale }
+          - { label: Dergi ve gazete yazısı, value: dergi }
+          - { label: Bildiri, value: bildiri }
+          - { label: Sunum, value: sunum }
+          - { label: Mevzuat, value: mevzuat }
+          - { label: Broşür, value: brosur }
+          - { label: Duyuru, value: duyuru }
+      - { name: yazar, label: Yazar, widget: string, required: false }
+      - { name: yayin, label: Yayın, widget: string, required: false }
+      - { name: yil, label: Yıl, widget: number, value_type: int, required: false }
+      - { name: aciklama, label: Açıklama, widget: text, required: false }
+      - { name: dosya, label: Dosya (PDF), widget: file, required: false, hint: Yalnızca yayımlama hakkı sizde olan dosyaları yükleyin. }
+      - { name: baglanti, label: Bağlantı, widget: string, required: false, pattern: ['^https://', 'https:// ile başlamalı'] }
+      - { name: sira, label: Sıra, widget: number, value_type: int, default: 100 }
+
+  - name: galeri
+    label: Görseller
+    label_singular: Görsel
+    folder: /src/content/galeri
+    format: json
+    create: true
+    slug: '{{baslik}}'
+    identifier_field: baslik
+    summary: '{{baslik}}'
+    sortable_fields: [baslik, sira]
+    fields:
+      - { name: baslik, label: Açıklama, widget: string }
+      - { name: gorsel, label: Görsel, widget: image }
+      - { name: kaynak, label: Kaynak, widget: string, required: false }
+      - { name: sira, label: Sıra, widget: number, value_type: int, default: 100 }
+
+  - name: videolar
+    label: Videolar
+    label_singular: Video
+    folder: /src/content/videolar
+    format: json
+    create: true
+    slug: '{{baslik}}'
+    identifier_field: baslik
+    summary: '{{baslik}}'
+    fields:
+      - { name: baslik, label: Başlık, widget: string }
+      - { name: youtube, label: YouTube kimliği, widget: string, pattern: ['^[A-Za-z0-9_-]{11}$', '11 karakter olmalı'], hint: 'Adresteki v= sonrasındaki 11 karakter.' }
+      - { name: sira, label: Sıra, widget: number, value_type: int, default: 100 }

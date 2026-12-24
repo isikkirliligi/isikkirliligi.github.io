@@ -1,0 +1,12 @@
+---
+import { getCollection, render } from 'astro:content';
+import Ayrinti from '../../layouts/Ayrinti.astro';
+import { KATEGORILER } from '../../lib/yazi';
+export async function getStaticPaths() {
+  const yazilar = await getCollection('yazilar', (y) => !y.data.taslak);
+  return yazilar.map((yazi) => ({ params: { bolum: KATEGORILER[yazi.data.kategori].adres.replaceAll('/', ''), id: yazi.id }, props: { yazi } }));
+}
+const { yazi } = Astro.props;
+const { Content, headings } = await render(yazi);
+---
+<Ayrinti yazi={yazi} basliklar={headings}><Content /></Ayrinti>

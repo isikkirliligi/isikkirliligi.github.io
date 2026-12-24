@@ -1,0 +1,29 @@
+---
+// Derleme sırasında çizilen harita önizlemesi: ziyaretçiye harita kütüphanesi yüklenmez.
+import { feature } from 'topojson-client';
+import dunya from 'world-atlas/countries-50m.json';
+import { olcumler } from '../lib/olcumler.js';
+import { SINIFLAR, sinifNo } from '../lib/olcek.js';
+
+const G = 640;
+const [bat, dog, gun, kuz] = [25.4, 45.1, 35.6, 42.3];
+const oran = Math.cos((39 * Math.PI) / 180);
+const k = G / ((dog - bat) * oran);
+const Y = Math.round((kuz - gun) * k);
+const x = (b: number) => +((b - bat) * oran * k).toFixed(1);
+const y = (e: number) => +((kuz - e) * k).toFixed(1);
+const tr = (feature(dunya as any, (dunya as any).objects.countries) as any).features.find((f: any) => f.id === '792');
+const halkalar = tr.geometry.type === 'Polygon' ? [tr.geometry.coordinates] : tr.geometry.coordinates;
+const d = halkalar.map((p: any) => p.map((h: any) => 'M' + h.map(([b, e]: number[]) => `${x(b)} ${y(e)}`).join('L') + 'Z').join('')).join('');
+// Aynı piksele düşen noktalar bir kez çizilir.
+const nokta = new Map(olcumler.map((o: any) => [`${Math.round(x(o.boylam) / 2)}|${Math.round(y(o.enlem) / 2)}`, o]));
+---
+<a class="onizleme" href="/harita/">
+  <figure>
+    <svg viewBox={`0 0 ${G} ${Y}`} role="img" aria-label="Türkiye haritası üzerinde SQM ölçüm noktaları">
+      <path class="ulke" d={d} />
+      {[...nokta.values()].map((o: any) => <circle cx={x(o.boylam)} cy={y(o.enlem)} r="3" fill={SINIFLAR[sinifNo(o.sqm)].renk} stroke="#0b1020" stroke-width=".5" />)}
+    </svg>
+    <figcaption>{olcumler.length} yer tabanlı SQM ölçümü. Haritayı açmak için dokunun.</figcaption>
+  </figure>
+</a>

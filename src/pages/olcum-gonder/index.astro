@@ -1,0 +1,137 @@
+---
+import 'leaflet/dist/leaflet.css';
+import Temel from '../../layouts/Temel.astro';
+import ayar from '../../data/ayarlar.json';
+---
+<Temel baslik="SQM ölçümü gönder" ozet="SQM cihazınızın txt çıktısını yükleyin, onaydan sonra haritada görünsün.">
+  <div class="sayfa-bas"><div class="kap"><h1>SQM ölçümü gönder</h1><p>Txt dosyanızı seçin, okunan ölçümleri haritada denetleyin ve gönderin. Ölçümler site yöneticisinin onayından sonra yayımlanır.</p></div></div>
+  <div class="kap" style="max-width:52rem">
+    <form id="form" data-adres={ayar.gonderimAdresi} data-turnstile={ayar.turnstileAnahtari}>
+      <div class="alan"><label for="dosya"><strong>SQM çıktı dosyası (.txt, en çok 1 MB)</strong></label><br /><input type="file" id="dosya" accept=".txt,.dat,.csv,text/plain" /></div>
+      <div id="sonuc" aria-live="polite"></div>
+      <div id="kucuk-harita" class="harita-kucuk" hidden></div>
+      <div id="gonderim" hidden>
+        <div class="alan"><label>Adınız (isteğe bağlı) <input type="text" id="ad" maxlength="80" autocomplete="name" /></label>
+          <label class="onay"><input type="checkbox" id="ad-izin" /> Adım ölçümle birlikte haritada ve herkese açık depoda yayımlansın</label></div>
+        <div class="alan"><label>Not (isteğe bağlı) <textarea id="not" rows="3" maxlength="300" cols="50"></textarea></label><p class="kucuk soluk" style="margin:.2rem 0">Notunuz herkese açık olur. Kişisel bilgi yazmayın.</p></div>
+        <div id="dogrulama"></div>
+        {!ayar.gonderimAdresi && <p class="kutu">Çevrimiçi gönderim henüz açılmadı. Dosyanızı burada denetleyebilirsiniz.</p>}
+        <button class="dugme" type="submit" disabled={!ayar.gonderimAdresi}>Onaya gönder</button>
+      </div>
+      <div id="yanit" role="status"></div>
+    </form>
+    <div class="metin">
+      <h2>Gizlilik</h2>
+      <p>Dosyanız tarayıcınızda okunur. Yalnızca tarih, saat, SQM değeri, konum ve yükseklik gönderilir; dosyadaki ad, adres ve iletişim satırları gönderilmez.</p>
+      <h2>Kabul edilen dosyalar</h2>
+      <p>SQM bildirim formatı ve Unihedron veri kaydedici (SQM-LU-DL) çıktısı okunur. Cihaz çıktısını değiştirmeyin; ölçümlerin üstüne konumu ekleyin:</p>
+      <pre>{`Boylam 42.143 derece, Enlem 41.131 derece, yükseklik 1464 m
+Date/Time,MPSAS,NELM,SerialNo,Protocol,Model,Feature,Temp(C)
+20.06.2011 21:25:55,21.23,6.2,00001009,00000004,00000003,00000016,17`}</pre>
+      <p>Ondalık ayırıcı nokta olmalı. Aynı yerde aynı gün alınan okumalar tek noktada ortancayla gösterilir.</p>
+    </div>
+  </div>
+  <script>
+    import L from 'leaflet';
+    import { sqmOku, EN_BUYUK_DOSYA } from '../../lib/sqm.js';
+    import { SINIFLAR, sinifNo } from '../../lib/olcek.js';
+    import { haritaKur } from '../../lib/harita.js';
+    const al = <T extends HTMLElement>(i: string) => document.getElementById(i) as T;
+    const form = al<HTMLFormElement>('form');
+    const dugme = form.querySelector('button')!;
+    const { adres, turnstile } = form.dataset;
+    let harita: L.Map | undefined;
+    let katman: L.LayerGroup;
+    let okunan: any = null;
+    let sira = 0;
+    let jeton = '';
+
+    const kutu = (tur: string, baslik: string, satirlar: string[] = []) => {
+      const k = document.createElement('div');
+      k.className = `kutu ${tur}`;
+      const p = document.createElement('p');
+      p.textContent = baslik;
+      k.append(p);
+      if (satirlar.length) {
+        const u = document.createElement('ul');
+        for (const s of satirlar.slice(0, 20)) { const l = document.createElement('li'); l.textContent = s; u.append(l); }
+        if (satirlar.length > 20) { const l = document.createElement('li'); l.textContent = `ve ${satirlar.length - 20} satır daha`; u.append(l); }
+        k.append(u);
+      }
+      return k;
+    };
+    const yaz = (h: any) => `${h.satir}. satır: ${h.mesaj}`;
+
+    function dogrulamaYukle() {
+      if (!turnstile || document.getElementById('ts-kod')) return;
+      (window as any).tsHazir = () => (window as any).turnstile.render('#dogrulama', { sitekey: turnstile, language: 'tr', callback: (t: string) => (jeton = t), 'expired-callback': () => (jeton = '') });
+      const s = document.createElement('script');
+      s.id = 'ts-kod';
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=tsHazir';
+      document.head.append(s);
+    }
+
+    al<HTMLInputElement>('dosya').addEventListener('change', async (e) => {
+      const no = ++sira;
+      const d = (e.target as HTMLInputElement).files?.[0];
+      const sonuc = al('sonuc');
+      sonuc.replaceChildren();
+      al('yanit').replaceChildren();
+      al('gonderim').hidden = true;
+      al('kucuk-harita').hidden = true;
+      okunan = null;
+      if (!d) return;
+      if (d.size > EN_BUYUK_DOSYA) return void sonuc.append(kutu('hata', 'Dosya 1 MB’tan büyük. Dosyayı bölüp ayrı ayrı gönderin.'));
+      const tampon = await d.arrayBuffer();
+      if (no !== sira) return;
+      let metin: string;
+      try { metin = new TextDecoder('utf-8', { fatal: true }).decode(tampon); } catch { metin = new TextDecoder('windows-1254').decode(tampon); }
+      const r: any = sqmOku(metin);
+      if (r.hatalar.length) sonuc.append(kutu('hata', 'Dosyada düzeltilmesi gereken satırlar var:', r.hatalar.map(yaz)));
+      if (r.uyarilar.length) sonuc.append(kutu('', 'Lütfen denetleyin:', r.uyarilar.map(yaz)));
+      if (!r.olcumler.length) return;
+      sonuc.append(kutu('tamam', `${r.olcumler.length} ölçüm noktası okundu:`, r.olcumler.map((o: any) => `${o.tarih.split('-').reverse().join('.')}, SQM ${o.sqm.toLocaleString('tr-TR')} (${o.adet} okuma), enlem ${o.enlem}, boylam ${o.boylam}`)));
+      al('kucuk-harita').hidden = false;
+      if (!harita) { harita = haritaKur('kucuk-harita'); katman = L.layerGroup().addTo(harita); }
+      harita.invalidateSize();
+      katman.clearLayers();
+      for (const o of r.olcumler) katman.addLayer(L.circleMarker([o.enlem, o.boylam], { radius: 7, weight: 1, color: '#0b1020', fillColor: SINIFLAR[sinifNo(o.sqm)].renk, fillOpacity: 0.95 }));
+      harita.fitBounds(L.latLngBounds(r.olcumler.map((o: any) => [o.enlem, o.boylam])).pad(0.3), { maxZoom: 11 });
+      if (r.hatalar.length) return;
+      okunan = r;
+      al('gonderim').hidden = false;
+      dogrulamaYukle();
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const yanit = al('yanit');
+      if (!okunan || !adres) return;
+      if (turnstile && !jeton) return void yanit.replaceChildren(kutu('hata', 'Önce “insan olduğunuzu doğrulayın” adımını tamamlayın.'));
+      dugme.disabled = true;
+      yanit.replaceChildren(kutu('', 'Gönderiliyor…'));
+      try {
+        const adYayimla = al<HTMLInputElement>('ad-izin').checked;
+        const c = await fetch(adres, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jeton, adYayimla, ad: adYayimla ? al<HTMLInputElement>('ad').value : '', not: al<HTMLTextAreaElement>('not').value, olcumler: okunan.olcumler }),
+        });
+        const s = await c.json().catch(() => ({}));
+        if (!c.ok) throw new Error(s.hata);
+        form.reset();
+        okunan = null;
+        al('gonderim').hidden = true;
+        al('sonuc').replaceChildren();
+        al('kucuk-harita').hidden = true;
+        yanit.replaceChildren(kutu('tamam', 'Teşekkürler, ölçümünüz onaya gönderildi. Yönetici onaylayınca haritada görünecek.'));
+      } catch (h: any) {
+        yanit.replaceChildren(kutu('hata', `Gönderilemedi. ${h?.message && h.message !== 'Failed to fetch' ? h.message : 'Bağlantınızı denetleyip yeniden deneyin.'}`));
+      } finally {
+        dugme.disabled = false;
+        jeton = '';
+        (window as any).turnstile?.reset();
+      }
+    });
+  </script>
+</Temel>

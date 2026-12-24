@@ -1,0 +1,18 @@
+---
+import { getCollection } from 'astro:content';
+import Temel from '../layouts/Temel.astro';
+import YaziKarti from './YaziKarti.astro';
+import { KATEGORILER } from '../lib/yazi';
+interface Props { kategori: keyof typeof KATEGORILER; ozet: string }
+const { kategori, ozet } = Astro.props;
+const yazilar = (await getCollection('yazilar', (y) => y.data.kategori === kategori && !y.data.taslak)).sort((a, b) =>
+  kategori === 'haber' ? +(b.data.tarih ?? 0) - +(a.data.tarih ?? 0) : a.data.sira - b.data.sira,
+);
+---
+<Temel baslik={KATEGORILER[kategori].ad} ozet={ozet}>
+  <div class="sayfa-bas"><div class="kap"><h1>{KATEGORILER[kategori].ad}</h1><p>{ozet}</p></div></div>
+  <div class="kap">
+    <slot />
+    {yazilar.length ? <ul class="izgara">{yazilar.map((y) => <li><YaziKarti yazi={y} /></li>)}</ul> : <p>Bu bölümde henüz yazı yok.</p>}
+  </div>
+</Temel>

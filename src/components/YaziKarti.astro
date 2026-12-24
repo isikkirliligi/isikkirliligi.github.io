@@ -1,0 +1,13 @@
+---
+import { yaziAdresi, tarihYaz } from '../lib/yazi';
+const { yazi } = Astro.props;
+const { baslik, ozet, gorsel, gorselAciklama, tarih } = yazi.data;
+---
+<article class="kart">
+  {gorsel && <img src={gorsel} alt={gorselAciklama ?? ''} loading="lazy" width="320" height="128" />}
+  <div class="ic">
+    <h3><a href={yaziAdresi(yazi)}>{baslik}</a></h3>
+    {tarih && <p class="kucuk">{tarihYaz(tarih)}</p>}
+    <p>{ozet}</p>
+  </div>
+</article>

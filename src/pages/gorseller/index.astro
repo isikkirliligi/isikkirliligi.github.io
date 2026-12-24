@@ -1,0 +1,24 @@
+---
+import { getCollection } from 'astro:content';
+import Temel from '../../layouts/Temel.astro';
+const gorseller = (await getCollection('galeri')).sort((a, b) => a.data.sira - b.data.sira);
+const videolar = (await getCollection('videolar')).sort((a, b) => a.data.sira - b.data.sira);
+---
+<Temel baslik="Görseller" ozet="Işık kirliliği ve doğru aydınlatma görselleri, videolar.">
+  <div class="sayfa-bas"><div class="kap"><h1>Görseller</h1><p>Işık kirliliği ve doğru aydınlatmadan örnekler.</p></div></div>
+  <div class="kap">
+    <ul class="galeri">
+      {gorseller.map(({ data: g }) => (
+        <li><figure><a href={g.gorsel}><img src={g.gorsel} alt={g.baslik} loading="lazy" width="260" height="160" /></a><figcaption>{g.baslik}{g.kaynak && ` (${g.kaynak})`}</figcaption></figure></li>
+      ))}
+    </ul>
+    {videolar.length > 0 && (
+      <section class="bolum">
+        <h2>Videolar</h2>
+        <ul class="liste">
+          {videolar.map(({ data: v }) => <li class="belge"><h3>{v.baslik}</h3><a class="dugme ikinci" href={`https://www.youtube.com/watch?v=${v.youtube}`} aria-label={`${v.baslik}: YouTube’da izle`}>YouTube’da izle</a></li>)}
+        </ul>
+      </section>
+    )}
+  </div>
+</Temel>

@@ -1,0 +1,14 @@
+{
+  // Gizli değerler buraya yazılmaz: TURNSTILE_GIZLI ve UYGULAMA_ANAHTARI "wrangler secret put" ile girilir.
+  "name": "olcum-gonder",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vars": {
+    "DEPO": "isikkirliligi/isikkirliligi.github.io",
+    "IZINLI_SITELER": "https://isikkirliligi.github.io,https://www.isikkirliligi.org,https://isikkirliligi.org",
+    "UYGULAMA_KIMLIGI": "",
+    "KURULUM_KIMLIGI": ""
+  },
+  "ratelimits": [{ "name": "HIZ_SINIRI", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
+}

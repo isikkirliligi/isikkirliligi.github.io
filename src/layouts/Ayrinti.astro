@@ -1,0 +1,45 @@
+---
+import { getCollection } from 'astro:content';
+import Temel from './Temel.astro';
+import { KATEGORILER, yaziAdresi, tarihYaz } from '../lib/yazi';
+const { yazi, basliklar = [] } = Astro.props;
+const v = yazi.data;
+const kat = KATEGORILER[v.kategori];
+const kardes = (await getCollection('yazilar', (y) => y.data.kategori === v.kategori && !y.data.taslak))
+  .sort((a, b) => (v.kategori === 'haber' ? +(b.data.tarih ?? 0) - +(a.data.tarih ?? 0) : a.data.sira - b.data.sira))
+  .slice(0, 15);
+const ara = basliklar.filter((b) => b.depth === 2);
+---
+<Temel baslik={v.baslik} ozet={v.ozet} gorsel={v.gorsel}>
+  <div class="sayfa-bas">
+    <div class="kap">
+      <p class="iz"><a href="/">Ana sayfa</a> / <a href={kat.adres}>{kat.ad}</a></p>
+      <h1>{v.baslik}</h1>
+    </div>
+  </div>
+  <div class="kap uclu">
+    <nav class="yan" aria-label={kat.ad}>
+      <details open>
+        <summary>{kat.ad}</summary>
+        <ul>
+          {kardes.map((k) => <li><a href={yaziAdresi(k)} aria-current={k.id === yazi.id ? 'page' : undefined}>{k.data.baslik}</a></li>)}
+          {v.kategori === 'tike' && <li><a href="/harita/">Etkileşimli Türkiye haritası</a></li>}
+        </ul>
+      </details>
+    </nav>
+    <article class="metin"><slot /></article>
+    <aside class="bilgi" aria-label="Sayfa bilgisi">
+      <h2>Sayfa bilgisi</h2>
+      <dl>
+        <dt>Konu</dt><dd><a href={kat.adres}>{kat.ad}</a></dd>
+        {v.yazar && <><dt>Yazar</dt><dd>{v.yazar}</dd></>}
+        {v.tarih && <><dt>Tarih</dt><dd>{tarihYaz(v.tarih)}</dd></>}
+        {ara.length > 1 && <><dt>Bu sayfada</dt><dd><ul>{ara.map((b) => <li><a href={`#${b.slug}`}>{b.text}</a></li>)}</ul></dd></>}
+      </dl>
+    </aside>
+  </div>
+  <script>
+    // Dar ekranda konu menüsü kapalı başlar.
+    if (matchMedia('(max-width: 48rem)').matches) document.querySelector('.yan details')?.removeAttribute('open');
+  </script>
+</Temel>

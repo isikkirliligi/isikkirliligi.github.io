@@ -1,0 +1,83 @@
+---
+import '@fontsource-variable/figtree';
+import '../styles/site.css';
+interface Props { baslik?: string; ozet?: string; gorsel?: string; dizin?: boolean }
+const SLOGAN = 'Türkiye’de ışık kirliliğini engelleme çalışmaları';
+const { baslik, ozet = SLOGAN, gorsel, dizin = true } = Astro.props;
+const tam = baslik ? `${baslik} | isikkirliligi.org` : `isikkirliligi.org | ${SLOGAN}`;
+const yol = Astro.url.pathname.replace(/index\.html$/, '');
+const menu = [
+  ['/isik-kirliligi/', 'Işık kirliliği'],
+  ['/harita/', 'Harita'],
+  ['/tike/', 'TİKE projesi'],
+  ['/belgeler/', 'Belgeler'],
+  ['/haberler/', 'Haberler'],
+  ['/gorseller/', 'Görseller'],
+];
+---
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tam}</title>
+    <meta name="description" content={ozet} />
+    <link rel="canonical" href={new URL(yol, Astro.site)} />
+    <link rel="icon" href="/simge.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="alternate" type="application/rss+xml" title="isikkirliligi.org" href="/rss.xml" />
+    <meta property="og:title" content={baslik ?? 'isikkirliligi.org'} />
+    <meta property="og:description" content={ozet} />
+    <meta property="og:locale" content="tr_TR" />
+    {gorsel && <meta property="og:image" content={new URL(gorsel, Astro.site)} />}
+    {!dizin && <meta name="robots" content="noindex" />}
+    <script is:inline>
+      (function () {
+        var k = document.documentElement;
+        k.classList.add('js');
+        var t = null;
+        try { t = localStorage.getItem('tema'); } catch (e) {}
+        if (t === 'acik') k.dataset.tema = 'acik';
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="gec" href="#icerik">İçeriğe geç</a>
+    <header class="ust">
+      <div class="kap">
+        <a class="marka" href="/">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#1b2440" stroke="#f3b65c" stroke-width="1.5" /><path d="M9 11h14l-3-4h-8z" fill="#f3b65c" /><path d="M10 12h12l4 12H6z" fill="#f3b65c" opacity=".35" /></svg>
+          isikkirliligi.org
+        </a>
+        <nav aria-label="Ana menü">
+          <ul class="menu" id="menu">
+            {menu.map(([a, m]) => <li><a href={a} aria-current={yol.startsWith(a) ? 'page' : undefined}>{m}</a></li>)}
+          </ul>
+        </nav>
+        <button class="simge" id="tema" type="button" aria-label="Açık ve koyu görünüm arasında geç" hidden>◐</button>
+        <button class="simge menu-dugme" id="menu-dugme" type="button" aria-controls="menu" aria-expanded="false" aria-label="Menü">☰</button>
+      </div>
+    </header>
+    <main id="icerik"><slot /></main>
+    <footer class="alt">
+      <div class="kap">
+        <p>{SLOGAN}</p>
+        <p><a href="/olcum-gonder/">SQM ölçümü gönder</a> · <a href="/katki/">Katkı</a> · <a href="https://github.com/isikkirliligi">GitHub</a></p>
+      </div>
+    </footer>
+    <script>
+      const tema = document.getElementById('tema')!;
+      tema.hidden = false;
+      tema.addEventListener('click', () => {
+        const k = document.documentElement;
+        const acik = k.dataset.tema === 'acik';
+        if (acik) delete k.dataset.tema;
+        else k.dataset.tema = 'acik';
+        try { localStorage.setItem('tema', acik ? 'koyu' : 'acik'); } catch {}
+      });
+      const d = document.getElementById('menu-dugme')!;
+      const m = document.getElementById('menu')!;
+      d.addEventListener('click', () => d.setAttribute('aria-expanded', String(m.classList.toggle('acik'))));
+    </script>
+  </body>
+</html>

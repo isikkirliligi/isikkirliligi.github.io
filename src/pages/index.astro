@@ -1,0 +1,46 @@
+---
+import { getCollection } from 'astro:content';
+import Temel from '../layouts/Temel.astro';
+import HaritaOnizleme from '../components/HaritaOnizleme.astro';
+import YaziKarti from '../components/YaziKarti.astro';
+import { BELGE_TURLERI } from '../lib/yazi';
+const yazilar = await getCollection('yazilar', (y) => !y.data.taslak);
+const konular = yazilar.filter((y) => y.data.kategori === 'isik-kirliligi').sort((a, b) => a.data.sira - b.data.sira);
+const haberler = yazilar.filter((y) => y.data.kategori === 'haber').sort((a, b) => +(b.data.tarih ?? 0) - +(a.data.tarih ?? 0)).slice(0, 4);
+const belgeler = (await getCollection('belgeler')).sort((a, b) => a.data.sira - b.data.sira).slice(0, 5);
+---
+<Temel>
+  <div class="kap">
+    <section class="giris">
+      <div>
+        <h1>Türkiye’de ışık kirliliğini engelleme çalışmaları</h1>
+        <p>Işık kirliliği; ışığın yanlış yerde, yanlış miktarda, yanlış yönde ve yanlış zamanda kullanılmasıdır. Enerjiyi boşa harcar, doğal yaşamı etkiler ve yıldızları görünmez kılar.</p>
+        <div class="dugmeler"><a class="dugme" href="/isik-kirliligi/">Işık kirliliği nedir?</a>
+        <a class="dugme ikinci" href="/olcum-gonder/">SQM ölçümü gönder</a></div>
+      </div>
+      <HaritaOnizleme />
+    </section>
+    {konular.length > 0 && (
+      <section class="bolum">
+        <div class="bolum-bas"><h2>Konular</h2><a href="/isik-kirliligi/">Tüm konular</a></div>
+        <ul class="izgara">{konular.map((y) => <li><YaziKarti yazi={y} /></li>)}</ul>
+      </section>
+    )}
+    {haberler.length > 0 && (
+      <section class="bolum">
+        <div class="bolum-bas"><h2>Son haberler</h2><a href="/haberler/">Tüm haberler</a></div>
+        <ul class="izgara">{haberler.map((y) => <li><YaziKarti yazi={y} /></li>)}</ul>
+      </section>
+    )}
+    {belgeler.length > 0 && (
+      <section class="bolum">
+        <div class="bolum-bas"><h2>Öne çıkan belgeler</h2><a href="/belgeler/">Tüm belgeler</a></div>
+        <ul class="liste">
+          {belgeler.map(({ data: b }) => (
+            <li class="belge"><div><h3>{b.baslik}</h3><p>{[BELGE_TURLERI[b.tur], b.yazar, b.yil].filter(Boolean).join(' · ')}</p></div><a class="dugme ikinci" href={b.dosya ?? b.baglanti} aria-label={`${b.baslik}: aç`}>Aç</a></li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+</Temel>

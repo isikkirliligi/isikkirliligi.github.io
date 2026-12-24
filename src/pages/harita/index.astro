@@ -1,0 +1,82 @@
+---
+import 'leaflet/dist/leaflet.css';
+import Temel from '../../layouts/Temel.astro';
+import { SINIFLAR } from '../../lib/olcek.js';
+import { olcumler } from '../../lib/olcumler.js';
+const yillar = [...new Set(olcumler.map((o) => +o.tarih.slice(0, 4)))].sort();
+---
+<Temel baslik="Işık kirliliği ölçüm haritası" ozet="Türkiye’de yer tabanlı SQM gökyüzü parlaklığı ölçümlerinin etkileşimli haritası.">
+  <div class="sayfa-bas"><div class="kap"><h1>Işık kirliliği ölçüm haritası</h1><p>Yer tabanlı SQM ölçümleri. Değer büyüdükçe gökyüzü karanlıktır. Birim: kadir/açısaniye².</p></div></div>
+  <div class="kap">
+    <div class="harita-kap">
+      <div id="harita" role="region" aria-label="Ölçüm haritası"><noscript><p style="padding:1rem">Haritayı görmek için JavaScript gerekir. Verileri aşağıdan CSV olarak indirebilirsiniz.</p></noscript></div>
+      <form id="suzgec">
+        <h2>Gökyüzü sınıfı</h2>
+        <ul class="olcek">
+          {SINIFLAR.map((s, i) => (
+            <li><label><input type="checkbox" name="sinif" value={i} checked /><span class="renk" style={`background:${s.renk}`}></span><span>{s.ad}<small>{s.aralik}</small></span></label></li>
+          ))}
+        </ul>
+        <div class="yillar">
+          <label>İlk yıl <select id="ilk">{yillar.map((y) => <option>{y}</option>)}</select></label>
+          <label>Son yıl <select id="son">{yillar.map((y, i) => <option selected={i === yillar.length - 1}>{y}</option>)}</select></label>
+        </div>
+        <p class="kucuk soluk" id="durum" role="status">{olcumler.length} ölçüm</p>
+      </form>
+    </div>
+    <p class="kucuk"><a href="/veri/olcumler.csv" download>Verileri CSV olarak indir</a> · <a href="/olcum-gonder/">Kendi ölçümünüzü gönderin</a></p>
+    <div class="metin">
+      <h2>Bortle ölçütü</h2>
+      <p>Bortle Karanlık Gökyüzü Ölçütü, gece gökyüzü fonunun ve yıldızların parlaklığını belirleyen dokuz basamaklı bir ölçüttür. Birinci basamak mükemmel gökyüzünü, dokuzuncu basamak şehir merkezini gösterir. John E. Bortle tarafından hazırlanmış ve Sky &amp; Telescope dergisinin Şubat 2001 sayısında yayımlanmıştır.</p>
+    </div>
+  </div>
+  <script>
+    import L from 'leaflet';
+    import { SINIFLAR, sinifNo } from '../../lib/olcek.js';
+    import { haritaKur } from '../../lib/harita.js';
+    const harita = haritaKur('harita');
+    const katman = L.layerGroup().addTo(harita);
+    const durum = document.getElementById('durum')!;
+    const form = document.getElementById('suzgec') as HTMLFormElement;
+    const ilk = document.getElementById('ilk') as HTMLSelectElement;
+    const son = document.getElementById('son') as HTMLSelectElement;
+    const tarih = (t: string) => t.split('-').reverse().join('.');
+    const say = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 5 });
+    function pencere(o: any) {
+      const k = document.createElement('div');
+      const b = document.createElement('b');
+      b.textContent = `SQM ${say(o.sqm)}`;
+      k.append(b);
+      const ekle = (m: string) => k.append(document.createElement('br'), m);
+      ekle(SINIFLAR[sinifNo(o.sqm)].ad);
+      ekle(tarih(o.tarih));
+      ekle(`Enlem ${say(o.enlem)}, boylam ${say(o.boylam)}`);
+      if (o.adet > 1) ekle(`${o.adet} okumanın ortancası`);
+      if (o.gozlemci) ekle(`Gözlemci: ${o.gozlemci}`);
+      return k;
+    }
+    try {
+      const y = await fetch('/veri/olcumler.json');
+      if (!y.ok) throw new Error(String(y.status));
+      const noktalar = (await y.json())
+        .filter((o: any) => o.tur === 'sqm')
+        .map((o: any) => {
+          const s = sinifNo(o.sqm);
+          const m = L.circleMarker([o.enlem, o.boylam], { radius: 6, weight: 1, color: '#0b1020', fillColor: SINIFLAR[s].renk, fillOpacity: 0.9 }).bindPopup(() => pencere(o));
+          return { m, s, y: +o.tarih.slice(0, 4) };
+        });
+      const uygula = () => {
+        const acik = new Set(new FormData(form).getAll('sinif').map(Number));
+        const [a, b] = [+ilk.value, +son.value].sort((p, r) => p - r);
+        katman.clearLayers();
+        let n = 0;
+        for (const p of noktalar) if (acik.has(p.s) && p.y >= a && p.y <= b) { katman.addLayer(p.m); n++; }
+        durum.textContent = n ? `${n} ölçüm gösteriliyor` : 'Bu seçime uyan ölçüm yok';
+      };
+      form.addEventListener('change', uygula);
+      uygula();
+    } catch {
+      durum.textContent = 'Ölçümler yüklenemedi. Sayfayı yenileyip yeniden deneyin.';
+    }
+  </script>
+</Temel>
