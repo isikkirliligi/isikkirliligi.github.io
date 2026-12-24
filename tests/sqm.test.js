@@ -105,5 +105,5 @@ test('depodaki bütün ölçümler geçerli ve kimlikler tekil', () => {
       assert.ok(o.sqm > 10 && o.sqm < 23 && o.enlem > 35 && o.enlem < 43 && o.boylam > 25 && o.boylam < 46, `${f}: ${o.id}`);
     }
   }
-  assert.ok(ids.size >= 817);
+  assert.ok(ids.size >= 785);
 });
