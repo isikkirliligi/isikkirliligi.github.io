@@ -1,4 +1,4 @@
-// Eski haritadaki SQM sınıfları. Sınırlar korunur, renkler koyu haritada okunacak biçimde seçilir.
+// Eski haritadaki SQM sınıfları. Sınırlar korunur, renkler haritada ayırt edilecek biçimde seçilir.
 export const SINIFLAR = [
   { alt: 21.99, ad: 'Mükemmel (ideal) gökyüzü', aralik: '21,99 ve üzeri', renk: '#7d8bb8' },
   { alt: 21.89, ad: 'Karanlık gökyüzü', aralik: '21,89 – 21,99', renk: '#5f7fe0' },

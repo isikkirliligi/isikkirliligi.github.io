@@ -31,7 +31,7 @@ Uyulacak ilkeler:
 - Dosya, sınıf ve değişken adları Türkçedir. Kodda Türkçe harf kullanılmaz (`olcum`, `gonder`).
 - Yeni paket eklemeden önce konu açın. Site hızlı ve küçük kalmalı.
 - Ana içerik JavaScript olmadan okunabilmeli.
-- Her görselin açıklaması olmalı, sayfalar klavyeyle kullanılabilmeli, koyu ve açık görünümde okunmalı.
+- Her görselin açıklaması olmalı, sayfalar klavyeyle kullanılabilmeli, yazılar beyaz zeminde rahat okunmalı.
 - SQM okuyucusunda ya da ölçüm hizmetinde yapılan değişiklik testle gelmeli.
 - Parola, anahtar ve erişim bilgisi hiçbir dosyaya yazılmaz.
 
